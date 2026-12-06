@@ -412,7 +412,7 @@ fn find_canvas_extents(current_shape: Vec<usize>, current_width: usize, current_
 }
 
 
-fn add_to_top (current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize) -> Vec<usize> {
+fn add_to_top (current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
     let mut new_canvas = Vec::new();
 
     for i in 0..shape_to_add.len() {
