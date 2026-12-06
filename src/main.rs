@@ -1,16 +1,49 @@
+use std::sync::Arc;
+use error_iter::ErrorIter as _;
+use log::error;
 use std::f32;
 use std::collections::HashSet;
 use rand;
+use pixels::{Error, Pixels, SurfaceTexture};
+use winit::dpi::LogicalSize;
+use winit::event::{Event, WindowEvent};
+use winit::event_loop::EventLoop;
+use winit::keyboard::KeyCode;
+use winit::window::Window;
+use winit_input_helper::WinitInputHelper;
 
 // TODO: Allocate using with_capacity where practical
 
 /// Shape consts
 /// I'm using consts due to problems I ran into picking a random enum value.
-/// TODO: Will return to try to get enum working if time.
+/// TODO: Will return to try to get enums working if time.
 const SHAPE_SQUARE: usize = 0;
 const SHAPE_CIRCLE: usize = 1;
 const SHAPE_VERTICAL_RECTANGLE: usize = 2;
 const SHAPE_HORIZONTAL_RECTANGLE: usize = 3;
+const DEFAULT_ROUNDS: usize = 10;
+
+
+const WINDOW_WIDTH: u32 = 640;
+const WINDOW_HEIGHT: u32 = 480;
+const BOX_SIZE: i16 = 64;
+
+const TOP = 0;
+const BOTTOM = 1;
+const LEFT = 2;
+const RIGHT = 3;
+
+
+// Default google AI answers taken for color values
+const COLOR_WHITE: usize = 0x000000;
+const COLOR_RED: usize = 0xFF0000;
+const COLOR_ORANGE: usize = 0xFFA500;
+const COLOR_YELLOW: usize = 0xFFFF00;
+const COLOR_GREEN: usize = 0x00FF00;
+const COLOR_BLUE: usize = 0x0000FF;
+const COLOR_INDIGO: usize = 0x4B0082;
+const COLOR_VIOLET: usize = 0x7F00FF;
+const COLOR_BLACK: usize = 0xFFFFFF;
 
 /// An invalid grid size.
 /// This enum was adpated from Bart Massey's Chomp library skeleton.
@@ -25,6 +58,15 @@ pub enum ShapdapterError {
         height: usize,
     },
     InvalidPoint,
+}
+
+
+/// This struct taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+struct World {
+    box_x: i16,
+    box_y: i16,
+    velocity_x: i16,
+    velocity_y: i16,
 }
 
 
@@ -50,7 +92,7 @@ impl std::fmt::Display for ShapdapterError {
 fn initialize_tile(width: usize, height: usize) -> Vec<usize> {
     let mut tile = Vec::<usize>::new();
     for i in 0..width*height {
-        tile.push (0xFFFFFF00);
+        tile.push (COLOR_WHITE);
     }
 
     return tile;
@@ -68,10 +110,10 @@ fn generate_vertical_rectangle (width: usize, height: usize) -> Vec<usize> {
     for i in 0..height {
         for j in 0..width {
             if j >= width/4 && j < width-width/4 {
-                rectangle.push(0x000000);
+                rectangle.push(COLOR_WHITE);
             }
             else {
-                rectangle.push (1);
+                rectangle.push (COLOR_BLACK);
             }
         }
     }
@@ -89,10 +131,10 @@ fn generate_horizontal_rectangle (width: usize, height: usize) -> Vec<usize> {
     for i in 0..height {
         for j in 0..width {
             if i >= height/4 && i < height-height/4 {
-                rectangle.push(0x000000);
+                rectangle.push(COLOR_WHITE);
             }
             else {
-                rectangle.push (1);
+                rectangle.push (COLOR_BLACK);
             }
         }
     }
@@ -107,7 +149,7 @@ fn generate_square (width: usize, height: usize) -> Vec<usize> {
     let mut square = Vec::<usize>::new();
     for i in 0..height {
         for j in 0..width {
-            square.push(1);
+            square.push(COLOR_BLACK);
         }
     }
     
@@ -231,7 +273,7 @@ fn generate_circle (width: usize, height: usize) -> Vec<usize> {
         }
     }
 
-    let mut filled_tile =  flood_fill(x_center as usize, y_center as usize, width, height, &mut tile, 0, 1);
+    let mut filled_tile =  flood_fill(x_center as usize, y_center as usize, width, height, &mut tile, COLOR_WHITE, COLOR_BLACK);
     match filled_tile {
         Ok(s) => return s,
         Err(ShapdapterError::InvalidPoint { .. }) => return tile,
@@ -275,14 +317,236 @@ fn print_shape (shape: Vec::<usize>, tile_width: usize, tile_height: usize) {
     }
 } 
 
-fn main() {
+/// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
+    error!("{method_name}() failed: {err}");
+    for source in err.sources().skip(1) {
+        error!("  Caused by: {source}");
+    }
+}
+
+/// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+impl World {
+    /// Create a new `World` instance that can draw a moving box.
+    fn new() -> Self {
+        Self {
+            box_x: 24,
+            box_y: 16,
+            velocity_x: 1,
+            velocity_y: 1,
+        }
+    }
+
+    /// Update the `World` internal state; bounce the box around the screen.
+    /*fn update(&mut self) {
+        if self.box_x <= 0 || self.box_x + BOX_SIZE > WINDOW_WIDTH as i16 {
+            self.velocity_x *= -1;
+        }
+        if self.box_y <= 0 || self.box_y + BOX_SIZE > WINDOW_HEIGHT as i16 {
+            self.velocity_y *= -1;
+        }
+
+        self.box_x += self.velocity_x;
+        self.box_y += self.velocity_y;
+    }*/
+
+    /// Draw the `World` state to the frame buffer.
+    ///
+    /// Assumes the default texture format: `wgpu::TextureFormat::Rgba8UnormSrgb`
+    fn draw(&self, frame: &mut [u8]) {
+        for (i, pixel) in frame.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let x = (i % WINDOW_WIDTH as usize) as i16;
+            let y = (i / WINDOW_WIDTH as usize) as i16;
+
+            let inside_the_box = x >= self.box_x
+                && x < self.box_x + BOX_SIZE
+                && y >= self.box_y
+                && y < self.box_y + BOX_SIZE;
+
+            let rgba = if inside_the_box {
+                [0x5e, 0x48, 0xe8, 0xff]
+            } else {
+                [0x48, 0xb2, 0xe8, 0xff]
+            };
+
+            pixel.copy_from_slice(&rgba);
+        }
+    }
+}
+
+fn double_size_shape(tile_width: usize, tile_height: usize, shape: Vec<usize>) -> Vec<usize>{
+    let doubled_shape = Vec::new();
+
+    // First double both each entry and line
+    for i in 0..tile_height {
+        let line = Vec::new();
+        for j in 0..tile_width {
+            line.push (shape[i*tile_width+j]);
+            line.push (shape[i*tile_width+j]);
+
+            for k in 0..2 {
+                for n in 0 to line.len() {
+                    doubled_shape.push(line[n]);
+                }
+            }
+        }
+    }
+
+    doubled_shape;
+}
+
+fn find_canvas_extents(current_shape: Vec<usize>, current_width: usize, current_height: usize) -> (usize, usize) {
+    let mut new_width = 0;
+    let mut new_height = 0;
+
+    for i in 0..current_height {
+        for j in 0..current_width {
+            if current_shape[i*current_width+j] != COLOR_WHITE {
+                new_width = j;
+                new_height = i;
+            }
+        }
+    }
+
+    (new_width, new_height);
+}
+
+
+fn add_to_top (current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize) -> Vec<usize> {
+    let mut new_canvas = Vec::new();
+
+    for i in 0..shape_to_add.len() {
+        new_canvas.push (shape_to_add[i]);
+    }
+
+    for i in 0..current_canvas.len() {
+        new_canvas,push (current_canvas[i]);
+    }
+
+    new_canvas;
+}
+
+
+fn assemble_shape(tile_width: usize, tile_height: usize, current_width: usize, current_height: usize, current_shape: Vec<usize>, shape_to_add: Vec<usize>) -> Vec<usize> {
+    let extents = find_canvas_extents(current_shape, current_width, current_height);
+    let mut new_canvas = Vec::new();
+    let shape_placement = rand::random_range(0..=3);
+
+    match shape_placement {
+            TOP => println!("Printing!"),
+            TOP => println!("Printing!"),
+            TOP => println!("Printing!"),
+            TOP => println!("Printing!"),
+        }
+
+}
+
+fn color_shape (shape: Vec<usize>, target_color: usize) -> Vec<usize> {
+    let new_shape = Vec::new();
+
+    for i in 0..shape.len() {
+        if shape[i] != COLOR_WHITE {
+            new_shape.push(target_color);
+        } else {
+            new_shape.push(COLOR_WHITE);
+        }
+    }
+
+    new_shape;
+}
+
+fn main() -> std::result::Result<(), pixels::Error> {
     let tile_width: usize = 16;
     let tile_height: usize = 16;
 
-    let shape = generate_shape(tile_width, tile_height);
-    match shape {
-        Ok(s) => print_shape (s, tile_width, tile_height),
-        Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
-        Err(ShapdapterError::InvalidPoint {}) => println! ("Invalid point was given")
+    let rounds = DEFAULT_ROUNDS;
+    // Final canvas
+    let mut canvas = Vec::new();
+
+    for i in 1..rounds {
+        let mut shape = generate_shape(tile_width, tile_height);
+        match shape {
+            Ok(s) => println!("Printing!"),
+            Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
+            Err(ShapdapterError::InvalidPoint {}) => println! ("Invalid point was given")
+        }
+
+        shape = double_size_shape(tile_width, tile_height, shape)
     }
+
+
+    /// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+    env_logger::init();
+    let event_loop = EventLoop::new().unwrap();
+    let mut input = WinitInputHelper::new();
+    let window = {
+        let size = LogicalSize::new(WINDOW_WIDTH as f64, WINDOW_HEIGHT as f64);
+        #[allow(deprecated)]
+        Arc::new(
+            event_loop
+                .create_window(
+                    Window::default_attributes()
+                        .with_title("Hello Pixels")
+                        .with_inner_size(size)
+                        .with_min_inner_size(size),
+                )
+                .unwrap(),
+        )
+    };
+
+    let mut pixels = {
+        let window_size = window.inner_size();
+        let surface_texture = SurfaceTexture::new(window_size.width, window_size.height, &window);
+        Pixels::new(WINDOW_WIDTH, WINDOW_HEIGHT, surface_texture)?
+    };  
+let mut world = World::new();
+
+        #[allow(deprecated)]
+    let res = event_loop.run(|event, elwt| {
+        match event {
+            Event::Resumed => {}
+            Event::NewEvents(_) => input.step(),
+            Event::AboutToWait => input.end_step(),
+            Event::DeviceEvent { event, .. } => {
+                input.process_device_event(&event);
+            }
+            Event::WindowEvent { event, .. } => {
+                // Handle input events
+                if input.process_window_event(&event) {
+                    // Close events
+                    if input.key_pressed(KeyCode::Escape) || input.close_requested() {
+                        elwt.exit();
+                        return;
+                    }
+
+                    // Resize the window
+                    if let Some(size) = input.window_resized()
+                        && size.width > 0
+                        && size.height > 0
+                        && let Err(err) = pixels.resize_surface(size.width, size.height)
+                    {
+                        log_error("pixels.resize_surface", err);
+                        elwt.exit();
+                        return;
+                    }
+                }
+
+                // Draw the current frame
+                if event == WindowEvent::RedrawRequested {
+                    world.draw(pixels.frame_mut());
+                    if let Err(err) = pixels.render() {
+                        log_error("pixels.render", err);
+                        elwt.exit();
+                        return;
+                    }
+
+                    // Update internal state and request a redraw
+                    //world.update();
+                    window.request_redraw();
+                }
+            }
+            _ => {}
+        }
+    });
+    res.map_err(|e| Error::UserDefined(Box::new(e)))
 }
