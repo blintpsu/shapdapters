@@ -474,13 +474,17 @@ fn increase_canvas(dir: usize, current_canvas: Vec<usize>, current_width: usize,
     match dir {
         TOP => {
             // Add a row of white to the top
-            for i in 0..current_width {
-                new_canvas.push(COLOR_WHITE);
+            for y in 0..tile_width {
+                for x in 0..current_width {                
+                    new_canvas.push(COLOR_WHITE);
+                }
             }
 
             for i in 0..current_canvas.len() {
                 new_canvas.push(current_canvas[i]);
             }
+
+            println!("{}", new_canvas.len());
         },
         BOTTOM => {
             for i in 0..current_canvas.len() {
@@ -527,23 +531,28 @@ fn add_to_top(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_widt
         for x in 0..num_horizontal_tiles {
             if is_tile_occupied(current_canvas.clone(), x, y, current_width, current_height, tile_width, tile_height) && 
             (y == 0 || !is_tile_occupied(current_canvas.clone(), x, y-1, current_width, current_height, tile_width, tile_height)) {
+                // potential represent the tiles that are occupied that we can fill in above.
                 potential_slots.push ((x, y));
             }
         }
     }
 
+
+    println! ("{}", current_canvas.len());
     let slot_selection = rand::random_range(0..potential_slots.len());
-    let tile_to_fill = potential_slots[slot_selection];
+    let target_tile = potential_slots[slot_selection];
    
-    if tile_to_fill.1 == 0 {
+    if target_tile.1 == 0 {
+        println!("Yes we need to increase");
         // if we're trying to add to the top of our current top row then we need to add a blank row.
         new_canvas = increase_canvas(TOP, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
-        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height+1, tile_width, tile_height);
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, target_tile.0, target_tile.1, current_width, current_height+1, tile_width, tile_height);
     }
     else {
-        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, target_tile.0, target_tile.1, current_width, current_height, tile_width, tile_height);
     }
 
+    println! ("{}", new_canvas.len());
     new_canvas
 }
 
@@ -572,7 +581,7 @@ fn add_to_bottom(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_w
     if tile_to_fill.1 == num_vertical_tiles-1 {
         // if we're trying to add to the top of our current top row then we need to add a blank row.
         new_canvas = increase_canvas(BOTTOM, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
-        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height+1, tile_width, tile_height);
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height+tile_height, tile_width, tile_height);
     }
     else {
         new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
@@ -657,9 +666,9 @@ fn assemble_shape(tile_width: usize, tile_height: usize, current_width: usize, c
 
     match shape_placement {
         TOP => { new_canvas = add_to_top(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
-        LEFT => { new_canvas = add_to_left(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
-        RIGHT => { new_canvas = add_to_right(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); } ,
-        BOTTOM => { new_canvas = add_to_bottom(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
+        LEFT => { new_canvas = add_to_top(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
+        RIGHT => { new_canvas = add_to_top(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); } ,
+        BOTTOM => { new_canvas = add_to_top(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
         _ => println!("Invalid placement"),
     }
 
@@ -795,8 +804,8 @@ fn main() {
                 match shape_placement {
                     TOP => current_height += tile_height,
                     BOTTOM => current_height += tile_height,
-                    LEFT => current_width += tile_width,
-                    RIGHT => current_width += tile_width,
+                    LEFT => current_height += tile_height/*current_width += tile_width*/,
+                    RIGHT => current_height += tile_height/*current_width += tile_width*/,
                     _ => println! ("Invalid placement"),
                 }
             }
