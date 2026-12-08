@@ -1,3 +1,18 @@
+// 12/7 (emergency MVP) Punch list
+// *1.  Fix rectangle generation (horizontal aligned bottom, vertical aligned left)
+// 2.  Fix the assembler (add shapes to the permiter, add the desired flood fill)
+// 3.  call resizer (tile size check after each generation)
+// 4.  Implement remover (remove random 25% of image)
+// 5.  call coloring fucntion.
+// 6.  Stop the drawing from panicing the program if it's too much for the screen (just don't render if it's off the screen)
+// 7.  Implement or remove TODO comments.
+// 8.  Comment the code (including proper credit)
+// 9.  Implement command line parameters.
+// 10.  Update the README.md (including properly naming it and removing the old Readme.md)
+// 11.  Eliminate warnings.
+// 12.  Run cargo fmt.
+// 13.  Run cargo clippy.
+
 use std::sync::Arc;
 use error_iter::ErrorIter as _;
 use log::error;
@@ -11,6 +26,7 @@ use winit::event_loop::EventLoop;
 use winit::keyboard::KeyCode;
 use winit::window::Window;
 use winit_input_helper::WinitInputHelper;
+use std::{thread, time};
 
 // TODO: Allocate using with_capacity where practical
 
@@ -24,18 +40,18 @@ const SHAPE_HORIZONTAL_RECTANGLE: usize = 3;
 const DEFAULT_ROUNDS: usize = 10;
 
 
-const WINDOW_WIDTH: u32 = 640;
-const WINDOW_HEIGHT: u32 = 480;
+const WINDOW_WIDTH: usize = 1920;
+const WINDOW_HEIGHT: usize = 1080;
 const BOX_SIZE: i16 = 64;
 
-const TOP = 0;
-const BOTTOM = 1;
-const LEFT = 2;
-const RIGHT = 3;
+const TOP: usize = 0;
+const BOTTOM: usize = 1;
+const LEFT:usize = 2;
+const RIGHT:usize = 3;
 
 
 // Default google AI answers taken for color values
-const COLOR_WHITE: usize = 0x000000;
+const COLOR_BLACK: usize = 0x000000;
 const COLOR_RED: usize = 0xFF0000;
 const COLOR_ORANGE: usize = 0xFFA500;
 const COLOR_YELLOW: usize = 0xFFFF00;
@@ -43,7 +59,7 @@ const COLOR_GREEN: usize = 0x00FF00;
 const COLOR_BLUE: usize = 0x0000FF;
 const COLOR_INDIGO: usize = 0x4B0082;
 const COLOR_VIOLET: usize = 0x7F00FF;
-const COLOR_BLACK: usize = 0xFFFFFF;
+const COLOR_WHITE: usize = 0xFFFFFF;
 
 /// An invalid grid size.
 /// This enum was adpated from Bart Massey's Chomp library skeleton.
@@ -61,14 +77,13 @@ pub enum ShapdapterError {
 }
 
 
-/// This struct taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// This struct adapted from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 struct World {
-    box_x: i16,
-    box_y: i16,
+    box_x: usize,
+    box_y: usize,
     velocity_x: i16,
     velocity_y: i16,
 }
-
 
 impl std::error::Error for ShapdapterError {}
 
@@ -107,14 +122,13 @@ fn generate_vertical_rectangle (width: usize, height: usize) -> Vec<usize> {
     
     let mut rectangle = Vec::<usize>::new();
 
-    for i in 0..height {
-        for j in 0..width {
-            if j >= width/4 && j < width-width/4 {
-                rectangle.push(COLOR_WHITE);
-            }
-            else {
-                rectangle.push (COLOR_BLACK);
-            }
+    for y in 0..height {
+        for x in 0..width/2 {
+            rectangle.push(COLOR_BLACK);
+        }
+
+        for x in width/2..width {
+            rectangle.push(COLOR_WHITE);
         }
     }
     
@@ -128,17 +142,18 @@ fn generate_vertical_rectangle (width: usize, height: usize) -> Vec<usize> {
 fn generate_horizontal_rectangle (width: usize, height: usize) -> Vec<usize> {
     let mut rectangle = Vec::<usize>::new();
     
-    for i in 0..height {
-        for j in 0..width {
-            if i >= height/4 && i < height-height/4 {
-                rectangle.push(COLOR_WHITE);
-            }
-            else {
-                rectangle.push (COLOR_BLACK);
-            }
-        }
+    for y in 0..height/2 {
+        for x in 0..width {
+            rectangle.push (COLOR_WHITE);
+        }        
     }
-    
+
+    for y in height/2..height {
+        for x in 0..width {
+            rectangle.push (COLOR_BLACK);
+        }        
+    }
+
     return rectangle;
 }
 
@@ -265,10 +280,10 @@ fn generate_circle (width: usize, height: usize) -> Vec<usize> {
         for y in 0..width {
             let test_value = (x as i32, y as i32);
             if pts.contains(&test_value) {
-                tile.push (1);
+                tile.push (COLOR_BLACK);
             }
             else {
-                tile.push (0);
+                tile.push (COLOR_WHITE);
             }
         }
     }
@@ -294,10 +309,10 @@ fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterE
     shape = initialize_tile(width, height);
     
     match random_number {
-        SHAPE_SQUARE => shape = generate_square(width, height),
-        SHAPE_CIRCLE => shape = generate_circle(width, height),
-        SHAPE_VERTICAL_RECTANGLE => shape = generate_vertical_rectangle(width, height),
-        SHAPE_HORIZONTAL_RECTANGLE => shape = generate_horizontal_rectangle(width, height),
+        SHAPE_SQUARE => { shape = generate_square(width, height); },
+        SHAPE_CIRCLE => { shape = generate_circle(width, height); },
+        SHAPE_VERTICAL_RECTANGLE => { shape = generate_vertical_rectangle(width, height); },
+        SHAPE_HORIZONTAL_RECTANGLE => { shape = generate_horizontal_rectangle(width, height); },
         _ => println! ("Default shape generation needs to be implemented"),
     }
 
@@ -353,96 +368,306 @@ impl World {
     /// Draw the `World` state to the frame buffer.
     ///
     /// Assumes the default texture format: `wgpu::TextureFormat::Rgba8UnormSrgb`
-    fn draw(&self, frame: &mut [u8]) {
-        for (i, pixel) in frame.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let x = (i % WINDOW_WIDTH as usize) as i16;
-            let y = (i / WINDOW_WIDTH as usize) as i16;
+    fn draw(&self, frame: &mut [u8], current_canvas: Vec<usize>, current_width: usize, current_height: usize) {
+            // Get the range in which we draw our pixels.
+            let x_start =  (WINDOW_WIDTH - current_width) / 2;
+            let y_start = (WINDOW_HEIGHT - current_height) / 2;
+            let x_end = x_start + current_width;
+            let y_end = y_start + current_height;
 
-            let inside_the_box = x >= self.box_x
-                && x < self.box_x + BOX_SIZE
-                && y >= self.box_y
-                && y < self.box_y + BOX_SIZE;
+            let mut current_canvas_index = 0;
+            for (i, pixel) in frame.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                let x = i % WINDOW_WIDTH;
+                let y = i / WINDOW_WIDTH;
 
-            let rgba = if inside_the_box {
-                [0x5e, 0x48, 0xe8, 0xff]
-            } else {
-                [0x48, 0xb2, 0xe8, 0xff]
-            };
+            let have_pixel_to_draw = x >= x_start
+                && x < x_end
+                && y >= y_start
+                && y < y_end;
+
+            //println! ("{} {}", current_width, current_height);
+
+            //println!("{} {} {} {}", x_start, x_end, y_start, y_end);
+            let mut rgba = [0xff, 0xff, 0xff, 0xff];
+
+            if have_pixel_to_draw {
+                // Algorithm to convert to rgb taken from 
+                // https://math.stackexchange.com/questions/1635999/algorithm-to-convert-integer-to-3-variables-rgb
+                let blue = current_canvas[current_canvas_index] % 256;
+                let green = ((current_canvas[current_canvas_index]-blue)/256) % 256;
+                let red = ((current_canvas[current_canvas_index]-blue)/(256*256)) - green/256;
+                
+                current_canvas_index += 1;
+                //println!("{}", current_canvas_index);
+                rgba = [red as u8, green as u8, blue as u8, 0xff];
+            }
 
             pixel.copy_from_slice(&rgba);
+
         }
     }
 }
 
-fn double_size_shape(tile_width: usize, tile_height: usize, shape: Vec<usize>) -> Vec<usize>{
-    let doubled_shape = Vec::new();
+fn double_size_shape(tile_width: usize, tile_height: usize, shape: Vec<usize>) -> Vec<usize> {
+    let mut doubled_shape = Vec::new();
 
     // First double both each entry and line
     for i in 0..tile_height {
-        let line = Vec::new();
+        let mut line = Vec::new();
         for j in 0..tile_width {
             line.push (shape[i*tile_width+j]);
             line.push (shape[i*tile_width+j]);
 
             for k in 0..2 {
-                for n in 0 to line.len() {
+                for n in 0..line.len() {
                     doubled_shape.push(line[n]);
                 }
             }
         }
     }
 
-    doubled_shape;
+    doubled_shape
 }
 
-fn find_canvas_extents(current_shape: Vec<usize>, current_width: usize, current_height: usize) -> (usize, usize) {
-    let mut new_width = 0;
-    let mut new_height = 0;
+fn is_tile_occupied(current_canvas: Vec<usize>, tile_x: usize, tile_y: usize, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> bool {
+    let start_index = (tile_y * tile_height * current_width) + (tile_x * tile_width);
 
-    for i in 0..current_height {
-        for j in 0..current_width {
-            if current_shape[i*current_width+j] != COLOR_WHITE {
-                new_width = j;
-                new_height = i;
+    for i in start_index..tile_height {
+        for j in start_index..tile_width { 
+            if current_canvas[i * tile_width + j] != COLOR_WHITE {
+                return true;
             }
         }
     }
 
-    (new_width, new_height);
+    false
 }
 
-
-fn add_to_top (current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
+fn fill_tile(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, tile_x: usize, tile_y: usize, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
     let mut new_canvas = Vec::new();
 
-    for i in 0..shape_to_add.len() {
-        new_canvas.push (shape_to_add[i]);
+    let x_start = (tile_x * tile_width);
+    let y_start = (tile_y * tile_height * current_width);
+    let x_end = x_start + tile_width;
+    let y_end = y_start + tile_height;
+    
+    let mut new_shape_index = 0;
+    for y in 0..current_height {
+        for x in 0..current_width {
+            if x >= x_start && x < x_end && y >= y_start && y < y_end {
+                new_canvas.push(shape_to_add[new_shape_index]);
+                new_shape_index+=1;
+            }
+            else
+            {
+                new_canvas.push(current_canvas[y*current_width+x])
+            }
+        }
     }
 
-    for i in 0..current_canvas.len() {
-        new_canvas,push (current_canvas[i]);
-    }
-
-    new_canvas;
+    new_canvas
 }
 
-
-fn assemble_shape(tile_width: usize, tile_height: usize, current_width: usize, current_height: usize, current_shape: Vec<usize>, shape_to_add: Vec<usize>) -> Vec<usize> {
-    let extents = find_canvas_extents(current_shape, current_width, current_height);
+fn increase_canvas(dir: usize, current_canvas: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
     let mut new_canvas = Vec::new();
-    let shape_placement = rand::random_range(0..=3);
+
+    match dir {
+        TOP => {
+            // Add a row of white to the top
+            for i in 0..current_width {
+                new_canvas.push(COLOR_WHITE);
+            }
+
+            for i in 0..current_canvas.len() {
+                new_canvas.push(current_canvas[i]);
+            }
+        },
+        BOTTOM => {
+            for i in 0..current_canvas.len() {
+                new_canvas.push(current_canvas[i]);
+            }
+
+            // Add a row of white to the bottom
+            for i in 0..current_width {
+                new_canvas.push(COLOR_WHITE);
+            }
+        },
+        LEFT => {
+            for y in 0..current_height {
+                new_canvas.push (COLOR_WHITE);  // add one to the left for every row 
+                for x in 0..current_width {
+                    new_canvas.push(current_canvas[y*current_width+x]);
+                }
+            }
+        },
+        RIGHT => {
+            for y in 0..current_height {
+                for x in 0..current_width {
+                    new_canvas.push(current_canvas[y*current_width+x]);
+                }
+                new_canvas.push (COLOR_WHITE); // add one to the right for every row.
+            }        
+        },
+        _ => println! ("Invalid direction"),
+    }
+
+    new_canvas
+} 
+
+fn add_to_top(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
+    let mut new_canvas = Vec::new();
+
+    let mut potential_slots = Vec::new();
+    let num_horizontal_tiles = current_width/tile_width;
+    let num_vertical_tiles = current_height/tile_height;
+
+    // we need to check every occupied tile.  If the occupied tile doesn't have
+    // something on top of it then it is a valid option
+    for y in 0..num_vertical_tiles {
+        for x in 0..num_horizontal_tiles {
+            if is_tile_occupied(current_canvas.clone(), x, y, current_width, current_height, tile_width, tile_height) && 
+            (y == 0 || !is_tile_occupied(current_canvas.clone(), x, y-1, current_width, current_height, tile_width, tile_height)) {
+                potential_slots.push ((x, y));
+            }
+        }
+    }
+
+    let slot_selection = rand::random_range(0..potential_slots.len());
+    let tile_to_fill = potential_slots[slot_selection];
+   
+    if tile_to_fill.1 == 0 {
+        // if we're trying to add to the top of our current top row then we need to add a blank row.
+        new_canvas = increase_canvas(TOP, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height+1, tile_width, tile_height);
+    }
+    else {
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
+    }
+
+    new_canvas
+}
+
+// TODO: This probably doesn't need to be 2 functions.
+fn add_to_bottom(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
+    let mut new_canvas = Vec::new();
+
+    let mut potential_slots = Vec::new();
+    let num_horizontal_tiles = current_width/tile_width;
+    let num_vertical_tiles = current_height/tile_height;
+
+    // we need to check every occupied tile.  If the occupied tile doesn't have
+    // something on top of it then it is a valid option
+    for y in 0..num_vertical_tiles {
+        for x in 0..num_horizontal_tiles {
+            if is_tile_occupied(current_canvas.clone(), x, y, current_width, current_height, tile_width, tile_height) && 
+            (y == num_vertical_tiles-1 || !is_tile_occupied(current_canvas.clone(), x, y+1, current_width, current_height, tile_width, tile_height)) {
+                potential_slots.push ((x, y));
+            }
+        }
+    }
+
+    let slot_selection = rand::random_range(0..potential_slots.len());
+    let tile_to_fill = potential_slots[slot_selection];
+   
+    if tile_to_fill.1 == num_vertical_tiles-1 {
+        // if we're trying to add to the top of our current top row then we need to add a blank row.
+        new_canvas = increase_canvas(BOTTOM, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height+1, tile_width, tile_height);
+    }
+    else {
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
+    }
+
+    new_canvas
+} 
+
+// TODO: This probably doesn't need to be 2 functions.
+// TODO: Probably do need more error checking.
+fn add_to_left(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
+    let mut new_canvas = Vec::new();
+
+    let mut potential_slots = Vec::new();
+    let num_horizontal_tiles = current_width/tile_width;
+    let num_vertical_tiles = current_height/tile_height;
+
+    // we need to check every occupied tile.  If the occupied tile doesn't have
+    // something on top of it then it is a valid option
+    for y in 0..num_vertical_tiles {
+        for x in 0..num_horizontal_tiles {
+            if is_tile_occupied(current_canvas.clone(), x, y, current_width, current_height, tile_width, tile_height) && 
+            (x == 0 || !is_tile_occupied(current_canvas.clone(), x-1, y, current_width, current_height, tile_width, tile_height)) {
+                potential_slots.push ((x, y));
+            }
+        }
+    }
+
+    let slot_selection = rand::random_range(0..potential_slots.len());
+    let tile_to_fill = potential_slots[slot_selection];
+   
+    if tile_to_fill.0 == 0 {
+        // if we're trying to add to the top of our current top row then we need to add a blank row.
+        new_canvas = increase_canvas(LEFT, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width+1, current_height, tile_width, tile_height);
+    }
+    else {
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
+    }    
+
+    new_canvas
+}
+
+// TODO: This probably doesn't need to be 2 functions.
+// TODO: Probably do need more error checking.
+fn add_to_right(current_canvas: Vec<usize>, shape_to_add: Vec<usize>, current_width: usize, current_height: usize, tile_width: usize, tile_height: usize) -> Vec<usize> {
+    let mut new_canvas = Vec::new();
+
+    let mut potential_slots = Vec::new();
+    let num_horizontal_tiles = current_width/tile_width;
+    let num_vertical_tiles = current_height/tile_height;
+
+    // we need to check every occupied tile.  If the occupied tile doesn't have
+    // something on top of it then it is a valid option
+    for y in 0..num_vertical_tiles {
+        for x in 0..num_horizontal_tiles {
+            if is_tile_occupied(current_canvas.clone(), x, y, current_width, current_height, tile_width, tile_height) && 
+            (x == num_horizontal_tiles-1 || !is_tile_occupied(current_canvas.clone(), x+1, y, current_width, current_height, tile_width, tile_height)) {
+                potential_slots.push ((x, y));
+            }
+        }
+    }
+
+    let slot_selection = rand::random_range(0..potential_slots.len());
+    let tile_to_fill = potential_slots[slot_selection];
+   
+    if tile_to_fill.0 == 0 {
+        // if we're trying to add to the top of our current top row then we need to add a blank row.
+        new_canvas = increase_canvas(RIGHT, current_canvas.clone(), current_width, current_height, tile_width, tile_height); 
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width+1, current_height, tile_width, tile_height);
+    }
+    else {
+        new_canvas = fill_tile (new_canvas.clone(), shape_to_add, tile_to_fill.0, tile_to_fill.1, current_width, current_height, tile_width, tile_height);
+    }
+
+    new_canvas
+}
+
+// TODO: Remove debugging
+fn assemble_shape(tile_width: usize, tile_height: usize, current_width: usize, current_height: usize, current_canvas: Vec<usize>, shape_to_add: Vec<usize>, shape_placement: usize) -> Vec<usize> {
+    let mut new_canvas = current_canvas.clone();
 
     match shape_placement {
-            TOP => println!("Printing!"),
-            TOP => println!("Printing!"),
-            TOP => println!("Printing!"),
-            TOP => println!("Printing!"),
-        }
+        TOP => { new_canvas = add_to_top(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
+        LEFT => { new_canvas = add_to_left(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
+        RIGHT => { new_canvas = add_to_right(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); } ,
+        BOTTOM => { new_canvas = add_to_bottom(new_canvas, shape_to_add, current_width, current_height, tile_width, tile_height); },
+        _ => println!("Invalid placement"),
+    }
 
+    new_canvas
 }
 
 fn color_shape (shape: Vec<usize>, target_color: usize) -> Vec<usize> {
-    let new_shape = Vec::new();
+    let mut new_shape = Vec::new();
 
     for i in 0..shape.len() {
         if shape[i] != COLOR_WHITE {
@@ -452,30 +677,12 @@ fn color_shape (shape: Vec<usize>, target_color: usize) -> Vec<usize> {
         }
     }
 
-    new_shape;
+    new_shape
 }
 
-fn main() -> std::result::Result<(), pixels::Error> {
-    let tile_width: usize = 16;
-    let tile_height: usize = 16;
-
-    let rounds = DEFAULT_ROUNDS;
-    // Final canvas
-    let mut canvas = Vec::new();
-
-    for i in 1..rounds {
-        let mut shape = generate_shape(tile_width, tile_height);
-        match shape {
-            Ok(s) => println!("Printing!"),
-            Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
-            Err(ShapdapterError::InvalidPoint {}) => println! ("Invalid point was given")
-        }
-
-        shape = double_size_shape(tile_width, tile_height, shape)
-    }
-
-
-    /// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// This is adapted from 
+/// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+fn render_shape(current_canvas: Vec<usize>, current_width: usize, current_height: usize) -> std::result::Result<(), pixels::Error> {
     env_logger::init();
     let event_loop = EventLoop::new().unwrap();
     let mut input = WinitInputHelper::new();
@@ -497,9 +704,9 @@ fn main() -> std::result::Result<(), pixels::Error> {
     let mut pixels = {
         let window_size = window.inner_size();
         let surface_texture = SurfaceTexture::new(window_size.width, window_size.height, &window);
-        Pixels::new(WINDOW_WIDTH, WINDOW_HEIGHT, surface_texture)?
+        Pixels::new(WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, surface_texture)?
     };  
-let mut world = World::new();
+    let mut world = World::new();
 
         #[allow(deprecated)]
     let res = event_loop.run(|event, elwt| {
@@ -533,7 +740,7 @@ let mut world = World::new();
 
                 // Draw the current frame
                 if event == WindowEvent::RedrawRequested {
-                    world.draw(pixels.frame_mut());
+                    world.draw(pixels.frame_mut(), current_canvas.clone(), current_width, current_height);
                     if let Err(err) = pixels.render() {
                         log_error("pixels.render", err);
                         elwt.exit();
@@ -549,4 +756,54 @@ let mut world = World::new();
         }
     });
     res.map_err(|e| Error::UserDefined(Box::new(e)))
+}
+
+fn main() {
+    let mut tile_width: usize = 16;
+    let mut tile_height: usize = 16;
+
+    let rounds = 2;
+    // Final canvas
+    let mut canvas = Vec::new();
+
+    let mut current_width = 0;
+    let mut current_height = 0;
+
+    let mut perimiter_width = 0;
+    let mut perimeter_height = 0;
+
+    for i in 0..rounds {
+        let mut shape = generate_shape(tile_width, tile_height);
+        
+
+        match shape {
+            Ok(s) => {
+
+                if canvas.len() == 0 {
+                    canvas = s.clone();
+                    current_width = tile_width;
+                    current_height = tile_height;
+                    continue;
+                }                
+
+                //println! ("{} {} {}", s.len(), current_width, current_height);
+                //print_shape(s.clone(), tile_width, tile_height);
+
+                let shape_placement = rand::random_range(0..=3);
+                canvas = assemble_shape(tile_width, tile_height, current_width, current_height, canvas.clone(), s, shape_placement);            
+
+                match shape_placement {
+                    TOP => current_height += tile_height,
+                    BOTTOM => current_height += tile_height,
+                    LEFT => current_width += tile_width,
+                    RIGHT => current_width += tile_width,
+                    _ => println! ("Invalid placement"),
+                }
+            }
+            Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
+            Err(ShapdapterError::InvalidPoint {}) => println! ("Invalid point was given")
+        }   
+        //shape = double_size_shape(tile_width, tile_height, shape);
+    }
+    render_shape(canvas.clone(), current_width, current_height);
 }
