@@ -181,6 +181,9 @@ fn in_bounds(x: usize, y: usize, width: usize, height: usize) -> bool {
     return false;
 }
 
+/// Generic flood fill algorithm 
+/// Had to shift from recursive for stack overflows
+/// Description of the algorithm taken from: https://leetcode.com/problems/flood-fill/description/.
 fn flood_fill(
     x_pos: usize,
     y_pos: usize,
@@ -295,6 +298,9 @@ fn generate_circle(width: usize, height: usize) -> Vec<usize> {
 }
 
 /// Since these are all power of 2 tiles the midpoint is actually 4 points.
+/// As stated above this is part of:
+/// https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/circle.html
+/// For the most part they are convered from the C code given there.
 fn circle_midpoint(x_center: i32, y_center: i32, radius: i32) -> HashSet<(i32, i32)> {
     let mut x = 0;
     let mut y = radius;
@@ -326,6 +332,9 @@ fn circle_midpoint(x_center: i32, y_center: i32, radius: i32) -> HashSet<(i32, i
 }
 
 /// Which points represent our circle.
+/// As stated above this is part of:
+/// https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/circle.html
+/// For the most part they are convered from the C code given there.
 fn circle_points(
     mut points: HashSet<(i32, i32)>,
     x_center: i32,
@@ -380,8 +389,9 @@ fn double_size_shape(current_shape: Vec<usize>, width: usize, height: usize) -> 
 
 /// Generate a random shape (squares, circles, veritcal rectangles, horizontal rectangles)
 fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterError> {
-    // Error code adapted from Bart Massey's Chomp library skeleton.  tiles
-    // must not have a 0 dimension, must be square and must be a multiple of 2
+    // Error code adapted from Bart Massey's Chomp library skeleton.  
+    // https://github.com/pdx-cs-rust/hw-chomp-skeleton
+    // tiles must not have a 0 dimension, must be square and must be a multiple of 2
     if width == 0 || height == 0 || width != height || width % 2 != 0 {
         return Err(ShapdapterError::InvalidSize { width, height });
     }
@@ -410,7 +420,8 @@ fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterE
     return Ok(shape);
 }
 
-/// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// This is taken from the Pixels crate example
+/// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
     error!("{method_name}() failed: {err}");
     for source in err.sources().skip(1) {
@@ -418,7 +429,8 @@ fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
     }
 }
 
-/// This implementation is adapted from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// This implementation is adapted from the pixels crate example:
+/// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 /// code is mostly from the link with some edits for this specific program.
 impl World {
     /// Create a new `World` instance that can draw a moving box.
@@ -655,7 +667,7 @@ fn find_potential_slots(
     potential_slots
 }
 
-/// Function to expand the canvase
+/// Function to expand the canvas
 /// If we need to expand in any direction we expand the canvas by 1 tile in all directions.
 fn expand_canvas(
     current_canvas: Vec<usize>,
@@ -894,8 +906,6 @@ fn color_shape(shape: Vec<usize>, target_color: usize) -> Vec<usize> {
 }
 
 /// Flood fills a canvas by keeping a list of pixels that need to be visited
-/// Had to shift from recursive for stack overflows
-/// Description of the algorithm taken from: https://leetcode.com/problems/flood-fill/description/.
 fn flood_fill_canvas(
     current_canvas: Vec<usize>,
     current_width: usize,
@@ -972,7 +982,7 @@ fn flood_fill_canvas(
     new_canvas
 }
 
-/// This is adapted from
+/// This is adapted from the pixels crate example
 /// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 fn render_shape(
     current_canvas: Vec<usize>,

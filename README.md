@@ -45,7 +45,7 @@ I ran into several issues along the way:
 
 Lessons Learned:
 
-This is my first term for my graduate degree having not been in school in decades.  My last position used a lot of AI and I underestimated the amount of work purely manual coding is.  I also underestimated the differences between Rust and C++/Java/C# etc...  
+This is my first term for my graduate degree having not been in school in decades.  I was using a lot of AI prior to starting school again and  I underestimated the amount of work purely manual coding is.  I also underestimated the differences between Rust and C++/Java/C# etc...  
 
 Result Analysis
 ---
@@ -55,6 +55,7 @@ I like the programs output but, at this stage, that's about it.  Improvments to 
 -  Code needs an efficieny pass and refactoring badly.
 -  I want to output the result to a file.
 -  I want the user to be able to scroll around the screen if necessary (right now if you make a shape too big it can't render the whole thing.)
+-  More error checking needs to be added.
 
 Acknolwedgements
 ---
@@ -74,4 +75,12 @@ I tried to use minimal AI assistance.  I used Google's automatic AI responses to
 
 Licensing
 ---
-Any of my code is MIT licensed (https://mit-license.org/).  For external code, to the best of my knowledge, at this time of this writing I was in license compliance when it came to using external crates and adapting external code.   The links provided above should, as long as they are valid, have up-to-date license information.
+Any of my code is MIT licensed (https://mit-license.org/). I can only guarantee the license applies to my code (text below).   For external code, to the best of my judgement and knowledge, at this time of this writing I was in license compliance when it came to using external crates and adapting external code.   The links provided above should, as long as they are valid, have up-to-date license information.
+
+Copyright © 2026 Brian Linton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
