@@ -5,11 +5,11 @@
 // *4.  Implement remover (remove random 25% of image)
 // 5.  call coloring fucntion (including desired flood fill).
 // 6.  Stop the drawing from panicing the program if it's too much for the screen (just don't render if it's off the screen)
-// 7.  Implement or remove TODO comments.
-// 8.  Comment the code (including proper credit)
-// 9.  Implement command line parameters.
+// 7.  Comment the code (including proper credit)
+// 8.  Implement command line parameters. 
+// 9.  Implement or remove TODO comments.
 // 10. Add Tests
-// 11. Update the README.md (including properly naming it and removing the old Readme.md)
+// 11. Update the README.md (including properly naming it and removing the old Readme.md).  
 // 12. Eliminate warnings.
 // 13. Run cargo fmt.
 // 14. Run cargo clippy.
@@ -188,24 +188,78 @@ fn in_bounds(x: usize, y:usize, width:usize, height: usize) -> bool {
     return false;
 }
 
+fn flood_fill(x_pos: usize, y_pos: usize, width: usize, height: usize, grid: Vec<usize>, starting_color: usize, target_color:usize) -> Vec<usize> {    
+    let mut not_visited = Vec::new();
+
+    let mut new_grid = grid.clone();
+
+    // start with the initial point
+    if in_bounds(x_pos, y_pos, width, height) && grid[y_pos*width + x_pos] == starting_color {
+        new_grid[y_pos*width + x_pos] = target_color;
+        
+        if x_pos > 0 && grid[y_pos*width+x_pos-1] == starting_color {
+            not_visited.push((x_pos-1, y_pos));
+        }
+
+        if y_pos > 0 && grid[(y_pos-1)*width+x_pos] == starting_color {
+            not_visited.push((x_pos, y_pos-1));
+        }
+
+        if x_pos < width-1 && grid[y_pos*width+x_pos+1] == starting_color {
+            not_visited.push((x_pos+1, y_pos));
+        }
+
+        if y_pos < height-1 && grid[(y_pos+1)*width+x_pos] == starting_color {
+            not_visited.push((x_pos, y_pos+1));
+        }
+    }
+
+    while not_visited.len() > 0 {
+        let x_pos = not_visited[0].0;
+        let y_pos = not_visited[0].1;
+
+        new_grid[y_pos*width + x_pos] = target_color;
+     
+        if x_pos > 0 && new_grid[y_pos*width+x_pos-1] == starting_color && !not_visited.contains(&(x_pos-1, y_pos)) {
+            not_visited.push((x_pos-1, y_pos));
+        }
+
+        if y_pos > 0 && new_grid[(y_pos-1)*width+x_pos] == starting_color && !not_visited.contains(&(x_pos, y_pos-1)) {
+            not_visited.push((x_pos, y_pos-1));
+        }
+
+        if x_pos < width-1 && new_grid[y_pos*width+x_pos+1] == starting_color && !not_visited.contains(&(x_pos+1, y_pos)){
+            not_visited.push((x_pos+1, y_pos));
+        }
+
+        if y_pos < height-1 && new_grid[(y_pos+1)*width+x_pos] == starting_color && !not_visited.contains(&(x_pos, y_pos+1)){
+            not_visited.push((x_pos, y_pos+1));
+        }
+ 
+        not_visited.remove(0);
+    }
+
+    new_grid
+}
+
 /// This is a generic flood fill function.  
 /// Algorithm description taken from:
 /// https://leetcode.com/problems/flood-fill/description/
-fn flood_fill(x_pos: usize, y_pos: usize, width: usize, height: usize, grid: &mut Vec<usize>, starting_color: usize, target_color:usize) -> Result<Vec<usize>, ShapdapterError> {
-    if x_pos > width && y_pos > height {
-        return Err(ShapdapterError::InvalidPoint);
-    }
-    
+/*fn flood_fill(x_pos: usize, y_pos: usize, width: usize, height: usize, grid: &mut Vec<usize>, starting_color: usize, target_color:usize) -> Vec<usize> {    
     if in_bounds(x_pos, y_pos, width, height) && grid[y_pos*width + x_pos] == starting_color {
         grid[y_pos*width + x_pos] = target_color;
         flood_fill(x_pos, y_pos+1, width, height, grid, starting_color, target_color);
+        if (y_pos > 0) {
         flood_fill(x_pos, y_pos-1, width, height, grid, starting_color, target_color);
+        }
         flood_fill(x_pos+1, y_pos, width, height, grid, starting_color, target_color);
+        if (x_pos > 0){
         flood_fill(x_pos-1, y_pos, width, height, grid, starting_color, target_color);
+        }
     }
 
-    return Ok(grid.clone());
-}
+    grid.clone()
+}*/
 
 // TODO: This makes too big of a circle, fix later.
 fn circle_midpoint (x_center: i32, y_center: i32, radius: i32) -> HashSet<(i32, i32)> {
@@ -291,12 +345,9 @@ fn generate_circle (width: usize, height: usize) -> Vec<usize> {
         }
     }
 
-    let mut filled_tile =  flood_fill(x_center as usize, y_center as usize, width, height, &mut tile, COLOR_WHITE, COLOR_BLACK);
-    match filled_tile {
-        Ok(s) => return s,
-        Err(ShapdapterError::InvalidPoint { .. }) => return tile,
-        Err(ShapdapterError::InvalidSize { .. }) => return tile,
-    }
+    let filled_tile = flood_fill(x_center as usize, y_center as usize, width, height, tile.clone(), COLOR_WHITE, COLOR_BLACK);
+    
+    filled_tile
 }
 
 // TODO: Fix hacky code
@@ -435,6 +486,8 @@ impl World {
         }
     }
 }
+
+
 
 /// Removes a random 25% from a shape
 fn remove_shape_portion(current_shape: Vec<usize>, current_width:usize, current_height: usize) -> Vec<usize> {
@@ -696,6 +749,54 @@ fn color_shape (shape: Vec<usize>, target_color: usize) -> Vec<usize> {
     new_shape
 }
 
+fn flood_fill_canvas (current_canvas: Vec<usize>, current_width: usize, current_height: usize) -> Vec<usize> {
+    let mut new_canvas = current_canvas.clone();
+
+    // find the first white pixels and flood fill them black
+    for y in 0..current_height {
+        for x in 0..current_width {
+            if new_canvas[y*current_width+x] == COLOR_WHITE {
+                 new_canvas = flood_fill(x, y, current_width, current_height, new_canvas.clone(), COLOR_WHITE, COLOR_BLACK);
+            }
+        }
+    }
+
+    // Next find black pixels only on the edges and fill them in white
+    for y in 0..current_height {
+        for x in 0..current_width {
+            if x == 0 || x == current_width-1 || y == 0 || y == current_height-1 {
+                if new_canvas[y*current_width+x] == COLOR_BLACK {
+                    new_canvas = flood_fill(x, y, current_width, current_height, new_canvas.clone(), COLOR_BLACK, COLOR_WHITE);
+                }
+            }
+        }   
+    }
+
+    // Now if we have black pixels they're interior pixels pick and random target color and fill them.
+    for y in 0..current_height {
+        for x in 0..current_width {
+            if new_canvas[y*current_width+x] == COLOR_BLACK {
+                let color = rand::random_range(0..7);
+                let mut target_color = COLOR_BLACK;
+                match color {
+                    0 => target_color = COLOR_RED,
+                    1 => target_color = COLOR_ORANGE,
+                    2 => target_color = COLOR_YELLOW,
+                    3 => target_color = COLOR_GREEN,
+                    4 => target_color = COLOR_BLUE,
+                    5 => target_color = COLOR_INDIGO,
+                    6 => target_color = COLOR_VIOLET,
+                    _ => println! ("Invalid color - shouldn't happen"),
+                }
+
+                new_canvas = flood_fill(x, y, current_width, current_height, new_canvas.clone(), COLOR_BLACK, target_color);
+            }
+        }
+    }
+    
+    new_canvas
+}
+
 /// This is adapted from 
 /// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 fn render_shape(current_canvas: Vec<usize>, current_width: usize, current_height: usize) -> std::result::Result<(), pixels::Error> {
@@ -836,6 +937,8 @@ fn main() {
                     current_height += (tile_height*2);
                     current_width += (tile_width*2);
                 }
+
+                //as (canvas.clone(), current_width, current_height, COLOR_WHITE, COLOR_GREEN);
                 //println! ("Crash check 6");
             }
             Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
@@ -843,5 +946,7 @@ fn main() {
         }   
         //
     }
+
+    canvas = flood_fill_canvas (canvas.clone(), current_width, current_height); 
     render_shape(canvas.clone(), current_width, current_height);
 }
