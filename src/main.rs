@@ -2,7 +2,7 @@
 // *1.  Fix rectangle generation (horizontal aligned bottom, vertical aligned left)
 // *2.  Fix the assembler (add shapes to the permiter).
 // *3.  call resizer (tile size check after each generation)
-// 4.  Implement remover (remove random 25% of image)
+// *4.  Implement remover (remove random 25% of image)
 // 5.  call coloring fucntion (including desired flood fill).
 // 6.  Stop the drawing from panicing the program if it's too much for the screen (just don't render if it's off the screen)
 // 7.  Implement or remove TODO comments.
@@ -660,26 +660,7 @@ fn add_shape(dir: usize, current_canvas: Vec<usize>, shape_to_add: Vec<usize>, c
         BOTTOM => { dest_tile_y += 1 },
         _ => println!("Invalid placement.  Should not happen"),
     }
-
-    //println! ("{} {} {} {} {} {}", source_tile_x, source_tile_y, dest_tile_x, dest_tile_y, new_canvas_width, new_canvas_height);
-     // We now have the room to add the tile
-     //let old_size = current_canvas.len();
-     //new_canvas = adjust_canvas(dir, target_tile.0, target_tile.1, current_canvas.clone(), current_width, current_height, tile_width, tile_height);     
-     //let new_size = current_canvas.len();
-
-     //let mut new_width = current_width;
-     //let mut new_height = current_height;
-
-     //if new_size != old_size {
-     //   if dir == TOP || dir == BOTTOM {
-     //       new_height += tile_height;
-     //   }
-
-     //   if dir == LEFT || dir == RIGHT {
-     //       new_width += tile_width;
-     //   }
-    //}
-     
+  
      //println! ("{}", dir);
      new_canvas = fill_tile (new_canvas.clone(), shape_to_add, dest_tile_x, dest_tile_y, new_canvas_width, new_canvas_height, tile_width, tile_height);
      //println! ("Add shape 9");
@@ -821,6 +802,19 @@ fn main() {
                 tile_width *= 2;
                 tile_height *=2;*/
 
+
+                let color = rand::random_range(0..7);
+                match color {
+                    0 => new_shape = color_shape (new_shape.clone(), COLOR_RED),
+                    1 => new_shape = color_shape (new_shape.clone(), COLOR_ORANGE),
+                    2 => new_shape = color_shape (new_shape.clone(), COLOR_YELLOW),
+                    3 => new_shape = color_shape (new_shape.clone(), COLOR_GREEN),
+                    4 => new_shape = color_shape (new_shape.clone(), COLOR_BLUE),
+                    5 => new_shape = color_shape (new_shape.clone(), COLOR_INDIGO),
+                    6 => new_shape = color_shape (new_shape.clone(), COLOR_VIOLET),
+                    _ => println! ("Invalid color - shouldn't happen"),
+                }
+
                 //println! ("Crash check 1");
                 if canvas.len() == 0 {
                     canvas = new_shape.clone();
@@ -829,8 +823,6 @@ fn main() {
                     continue;
                 }                
 
-
-
                 let shape_placement = rand::random_range(0..=3);
                 let current_canvas_size = canvas.len();
                 //println! ("Crash check 3");
@@ -838,7 +830,7 @@ fn main() {
                 //println! ("Crash check 4");
 
                 let new_canvas_size = canvas.len();
-//println! ("Crash check 5");
+
                 // TODO: This is hacky - fix pls.
                 if new_canvas_size != current_canvas_size {
                     current_height += (tile_height*2);
