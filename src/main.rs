@@ -63,13 +63,9 @@ pub enum ShapdapterError {
     InvalidPoint,
 }
 
-/// This struct adapted from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
-struct World {
-    box_x: usize,
-    box_y: usize,
-    velocity_x: i16,
-    velocity_y: i16,
-}
+/// This struct initially came from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// it previously had fields that are unnecessary for my implementation and it is now empty because the adapted implementation is useful.
+struct World;
 
 impl std::error::Error for ShapdapterError {}
 
@@ -377,7 +373,8 @@ fn double_size_shape(current_shape: Vec<usize>, width: usize, height: usize) -> 
             line.push(current_shape[y * width + x]);
         }
 
-        for i in 0..2 {
+        // prefixing to avoid the warnings for code understanding purproses.
+        for _i in 0..2 {
             for j in 0..line.len() {
                 new_shape.push(line[j]);
             }
@@ -398,8 +395,6 @@ fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterE
 
     let random_number = rand::random_range(0..=3);
     let mut shape = Vec::new();
-
-    shape = initialize_tile(width, height);
 
     match random_number {
         SHAPE_SQUARE => {
@@ -434,13 +429,10 @@ fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
 /// code is mostly from the link with some edits for this specific program.
 impl World {
     /// Create a new `World` instance that can draw a moving box.
+    /// empty struct implementation https://stackoverflow.com/questions/71239203/when-to-use-impl-on-an-empty-struct
+    /// Answer given by a user named Locke and edited by a user named William Pursell
     fn new() -> Self {
-        Self {
-            box_x: 24,
-            box_y: 16,
-            velocity_x: 1,
-            velocity_y: 1,
-        }
+        World
     }
 
     /// Draw the `World` state to the frame buffer.
@@ -477,6 +469,7 @@ impl World {
             if have_pixel_to_draw {
                 // Algorithm to convert to rgb taken from
                 // https://math.stackexchange.com/questions/1635999/algorithm-to-convert-integer-to-3-variables-rgb
+                // (answer given by a user named terrygarcia)
                 let blue = current_canvas[current_canvas_index] % 256;
                 let green = ((current_canvas[current_canvas_index] - blue) / 256) % 256;
                 let red =

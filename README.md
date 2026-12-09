@@ -65,11 +65,12 @@ Comments in the code mark which parts of the code were taken/heavily adapated fr
 2.  Most of the display code is from a pixels crate example: https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs. with a few modifications to work in the program.
 3.  Some error and formatting code was taken and or adapted from Bart Massey's Chomp library skeleton (https://github.com/pdx-cs-rust/hw-chomp-skeleton).  Other error code was taken and/or adapted from the pixels crate example cited above ( https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs).
 4.  For the circle algorithm I mostly converted the C code from: https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/circle.html. On this page https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/ they credit Hearn & Baker, pp 97-101 (Study) which I believe is from their Computer Graphics book but I do not have a copy.
+5.  I got an empty struct implementation from: https://stackoverflow.com/questions/71239203/when-to-use-impl-on-an-empty-struct (Answer given by a user named Locke and edited by a user named William Pursell)
 
 Algorithms/formula I looked up and wrote the code for:
 
 1.  I looked up a flood fill algorithm here:  https://leetcode.com/problems/flood-fill/description/, though I wrote the code from the description.
-2.  Formula to convert an integer into it's RGB color components taken from (https://math.stackexchange.com/questions/1635999/algorithm-to-convert-integer-to-3-variables-rgb)
+2.  Formula to convert an integer into it's RGB color components taken from https://math.stackexchange.com/questions/1635999/ algorithm-to-convert-integer-to-3-variables-rgb - (answer given by a user named terrygarcia)
 
 I tried to use minimal AI assistance.  I used Google's automatic AI responses to get the hex values for color codes and noted it.  Given how in-my-face google's AI responses are it's possible (though I don't believe so) that I mistakenly took some other algoritmic assistance from them.  If so I did not mark it down and it was not intentional.
 
