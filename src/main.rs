@@ -16,7 +16,6 @@
 use std::sync::Arc;
 use error_iter::ErrorIter as _;
 use log::error;
-use std::f32;
 use std::collections::HashSet;
 use rand;
 use pixels::{Error, Pixels, SurfaceTexture};
@@ -26,7 +25,6 @@ use winit::event_loop::EventLoop;
 use winit::keyboard::KeyCode;
 use winit::window::Window;
 use winit_input_helper::WinitInputHelper;
-use std::{thread, time};
 
 /// Shape consts
 /// I'm using consts due to problems I ran into picking a random enum value.
@@ -35,12 +33,10 @@ const SHAPE_SQUARE: usize = 0;
 const SHAPE_CIRCLE: usize = 1;
 const SHAPE_VERTICAL_RECTANGLE: usize = 2;
 const SHAPE_HORIZONTAL_RECTANGLE: usize = 3;
-const DEFAULT_ROUNDS: usize = 10;
 
 
 const WINDOW_WIDTH: usize = 1920;
 const WINDOW_HEIGHT: usize = 1080;
-const BOX_SIZE: i16 = 64;
 
 const TOP: usize = 0;
 const BOTTOM: usize = 1;
@@ -374,22 +370,6 @@ fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterE
     return Ok(shape);
 }
 
-fn print_shape (shape: Vec::<usize>, tile_width: usize, tile_height: usize) {
-    if shape.len() > 0 {
-        for i in 0..tile_width {
-            for j in 0..tile_height {
-                if shape[i*tile_height+j] == COLOR_WHITE {
-                    print!("0");
-                }
-                else {
-                    print! ("1");
-                }
-            }
-            println!();
-        }
-    }
-} 
-
 /// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
     error!("{method_name}() failed: {err}");
@@ -516,18 +496,6 @@ fn is_tile_occupied(current_canvas: Vec<usize>, tile_x: usize, tile_y: usize, cu
         }
     }
     
-    /*let start_index = (tile_y * tile_height * current_width) + (tile_x * tile_width);
-
-
-    for i in start_index..tile_height {
-        for j in start_index..tile_width { 
-            if current_canvas[i * tile_width + j] != COLOR_WHITE {
-                return true;
-            }
-        }
-    }
-
-    false*/
     false
 }
 
