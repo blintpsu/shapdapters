@@ -17,11 +17,13 @@ The end result is displayed on the screen in a window.
 
 Usage
 ---
-You can build and run by just going to the root folder and typing cargo run.  There are defaults that will run for 25 rounds with a 16x16 tile size.  You can optionally run via cargo run number_of_rounds tile_size.  So, for example, cargo run 100 8 will run 100 rounds with an 8x8 tile.  I do not recommend high numbers for either as the program slows down a lot.  Tests can also be run via cargo test at the project's root folder.\
+You can build and run by just going to the root folder and typing cargo run.  There are defaults that will run for 25 rounds with a 16x16 tile size.  You can optionally run via cargo run number_of_rounds tile_size.  So, for example, cargo run 100 8 will run 100 rounds with an 8x8 tile.  I do not recommend high numbers for either as the program slows down a lot.  Tests can also be run via cargo test at the project's root folder.  
+
+Adding the release tag (cargo run --release) is highly recommended as debug mode can be painfully slow.
 
 Testing
 ---
-Testing is mostly running with various combination of rounds and tile sizes.  I have put in some basic unit test as well but not many, useful unit tests proved difficult to implement.
+Testing is mostly running with various combination of rounds and tile sizes.  I've stress tested up to 1000 rounds (at pixel size 8).  I have put in some basic unit test as well but not many, useful unit tests proved difficult to implement.
 
 Example
 ---
@@ -37,7 +39,7 @@ What didn't work:
 
 I ran into several issues along the way:
 
-- The program is currently slow.  It works but it needs an efficieny pass badly.
+- The program is currently slow.  It works but it needs an efficieny pass badly.  Release mode does help and the slowness isn't that noticable in release mode at a reasonable number of rounds and a reasonable tile size.
 - I tried to select a random value from an enum (which I wanted to use for shapes) but I kept running into problems so I switched to consts.
 - I needed to rewrite to flood fill algorithm to avoid recursion because of stack overflows.
 - The circle generation works but isn't the most optimal circle.  It looks pretty good in the end product though.
@@ -61,7 +63,7 @@ Acknolwedgements
 ---
 Comments in the code mark which parts of the code were taken/heavily adapated from other sources.  To note them below:
 
-1.  The Pixels Crate: https://crates.io/crates/pixels - was used to display the image to the screen.  
+1.  The Pixels Crate: https://crates.io/crates/pixels - was used to display the image to the screen.  (As far as I can tell, many dependencies come from this)
 2.  Most of the display code is from a pixels crate example: https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs. with a few modifications to work in the program.
 3.  Some error and formatting code was taken and or adapted from Bart Massey's Chomp library skeleton (https://github.com/pdx-cs-rust/hw-chomp-skeleton).  Other error code was taken and/or adapted from the pixels crate example cited above ( https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs).
 4.  For the circle algorithm I mostly converted the C code from: https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/circle.html. On this page https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/ they credit Hearn & Baker, pp 97-101 (Study) which I believe is from their Computer Graphics book but I do not have a copy.

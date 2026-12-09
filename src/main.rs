@@ -4,7 +4,6 @@
 use error_iter::ErrorIter as _;
 use log::error;
 use pixels::{Error, Pixels, SurfaceTexture};
-use rand;
 use std::collections::HashSet;
 use std::env;
 use std::num::ParseIntError;
@@ -87,21 +86,6 @@ impl std::fmt::Display for ShapdapterError {
     }
 }
 
-/// (NOTE: Default AI response gave me the 0x format for hex color values)
-fn initialize_tile(width: usize, height: usize) -> Vec<usize> {
-    let mut tile = Vec::<usize>::new();
-
-    // NOTE:  I don't like using while here but since I'm not using an index variable
-    // a for loop is giving me a warning
-    let mut count = 0;
-    while count < width * height {
-        tile.push(COLOR_WHITE);
-        count += 1;
-    }
-
-    return tile;
-}
-
 /// Generate a vertical rectangle
 /// NOTE:  width and height represents the tile size.  In the case of the
 /// vertical rectangle it fills in half the columns in the center of the tile
@@ -122,7 +106,7 @@ fn generate_vertical_rectangle(width: usize, height: usize) -> Vec<usize> {
         }
     }
 
-    return rectangle;
+    rectangle
 }
 
 /// Generate a horizontal rectangle
@@ -146,7 +130,7 @@ fn generate_horizontal_rectangle(width: usize, height: usize) -> Vec<usize> {
         }
     }
 
-    return rectangle;
+    rectangle
 }
 
 /// Generate a square by filling the entire width and height with 0 (black)
@@ -160,7 +144,7 @@ fn generate_square(width: usize, height: usize) -> Vec<usize> {
         }
     }
 
-    return square;
+    square
 }
 
 pub enum FillState {
@@ -174,7 +158,7 @@ fn in_bounds(x: usize, y: usize, width: usize, height: usize) -> bool {
         return true;
     }
 
-    return false;
+    false
 }
 
 /// Generic flood fill algorithm 
@@ -214,7 +198,7 @@ fn flood_fill(
         }
     }
 
-    while not_visited.len() > 0 {
+    while !not_visited.is_empty() {
         let x_pos = not_visited[0].0;
         let y_pos = not_visited[0].1;
 
@@ -324,7 +308,7 @@ fn circle_midpoint(x_center: i32, y_center: i32, radius: i32) -> HashSet<(i32, i
         points = circle_points(points, x_center - 1, y_center - 1, x, y);
     }
 
-    return points;
+    points
 }
 
 /// Which points represent our circle.
@@ -359,7 +343,7 @@ fn circle_points(
         points.insert((x_center - y, y_center - x));
     }
 
-    return points;
+    points
 }
 
 /// Double the size of a shape by duplicating each pixel.
@@ -412,7 +396,7 @@ fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterE
         _ => println!("Default shape generation needs to be implemented"),
     }
 
-    return Ok(shape);
+    Ok(shape)
 }
 
 /// This is taken from the Pixels crate example
