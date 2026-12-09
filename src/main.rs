@@ -3,7 +3,7 @@
 // *2.  Fix the assembler (add shapes to the permiter).
 // *3.  call resizer (tile size check after each generation)
 // *4.  Implement remover (remove random 25% of image)
-// 5.  call coloring fucntion (including desired flood fill).
+// *5.  call coloring fucntion (including desired flood fill).
 // 6.  Stop the drawing from panicing the program if it's too much for the screen (just don't render if it's off the screen)
 // 7.  Comment the code (including proper credit)
 // 8.  Implement command line parameters. 
@@ -27,8 +27,6 @@ use winit::keyboard::KeyCode;
 use winit::window::Window;
 use winit_input_helper::WinitInputHelper;
 use std::{thread, time};
-
-// TODO: Allocate using with_capacity where practical
 
 /// Shape consts
 /// I'm using consts due to problems I ran into picking a random enum value.
@@ -242,25 +240,6 @@ fn flood_fill(x_pos: usize, y_pos: usize, width: usize, height: usize, grid: Vec
     new_grid
 }
 
-/// This is a generic flood fill function.  
-/// Algorithm description taken from:
-/// https://leetcode.com/problems/flood-fill/description/
-/*fn flood_fill(x_pos: usize, y_pos: usize, width: usize, height: usize, grid: &mut Vec<usize>, starting_color: usize, target_color:usize) -> Vec<usize> {    
-    if in_bounds(x_pos, y_pos, width, height) && grid[y_pos*width + x_pos] == starting_color {
-        grid[y_pos*width + x_pos] = target_color;
-        flood_fill(x_pos, y_pos+1, width, height, grid, starting_color, target_color);
-        if (y_pos > 0) {
-        flood_fill(x_pos, y_pos-1, width, height, grid, starting_color, target_color);
-        }
-        flood_fill(x_pos+1, y_pos, width, height, grid, starting_color, target_color);
-        if (x_pos > 0){
-        flood_fill(x_pos-1, y_pos, width, height, grid, starting_color, target_color);
-        }
-    }
-
-    grid.clone()
-}*/
-
 // TODO: This makes too big of a circle, fix later.
 fn circle_midpoint (x_center: i32, y_center: i32, radius: i32) -> HashSet<(i32, i32)> {
     let mut x = 0;
@@ -419,7 +398,8 @@ fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
     }
 }
 
-/// This is taken from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// This is adapted from https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
+/// code is mostly from the link with some edits to customize for this program.
 impl World {
     /// Create a new `World` instance that can draw a moving box.
     fn new() -> Self {
@@ -430,19 +410,6 @@ impl World {
             velocity_y: 1,
         }
     }
-
-    /// Update the `World` internal state; bounce the box around the screen.
-    /*fn update(&mut self) {
-        if self.box_x <= 0 || self.box_x + BOX_SIZE > WINDOW_WIDTH as i16 {
-            self.velocity_x *= -1;
-        }
-        if self.box_y <= 0 || self.box_y + BOX_SIZE > WINDOW_HEIGHT as i16 {
-            self.velocity_y *= -1;
-        }
-
-        self.box_x += self.velocity_x;
-        self.box_y += self.velocity_y;
-    }*/
 
     /// Draw the `World` state to the frame buffer.
     ///
@@ -464,9 +431,6 @@ impl World {
                 && y >= y_start
                 && y < y_end;
 
-            //println! ("{} {}", current_width, current_height);
-
-            //println!("{} {} {} {}", x_start, x_end, y_start, y_end);
             let mut rgba = [0xff, 0xff, 0xff, 0xff];
 
             if have_pixel_to_draw {
@@ -937,14 +901,10 @@ fn main() {
                     current_height += (tile_height*2);
                     current_width += (tile_width*2);
                 }
-
-                //as (canvas.clone(), current_width, current_height, COLOR_WHITE, COLOR_GREEN);
-                //println! ("Crash check 6");
             }
             Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
             Err(ShapdapterError::InvalidPoint {}) => println! ("Invalid point was given")
         }   
-        //
     }
 
     canvas = flood_fill_canvas (canvas.clone(), current_width, current_height); 
