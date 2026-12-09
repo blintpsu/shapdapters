@@ -1,18 +1,6 @@
-// 12/7 (emergency MVP) Punch list
-// *1.  Fix rectangle generation (horizontal aligned bottom, vertical aligned left)
-// *2.  Fix the assembler (add shapes to the permiter).
-// *3.  call resizer (tile size check after each generation)
-// *4.  Implement remover (remove random 25% of image)
-// *5.  call coloring fucntion (including desired flood fill).
-// 6.  Stop the drawing from panicing the program if it's too much for the screen (just don't render if it's off the screen)
-// 7.  Comment the code (including proper credit)
-// 8.  Implement command line parameters.
-// 9.  Implement or remove TODO comments.
-// 10. Add Tests
-// 11. Update the README.md (including properly naming it and removing the old Readme.md).
-// 12. Eliminate warnings.
-// 13. Run cargo fmt.
-// 14. Run cargo clippy.
+// Brian Linton
+// Shapdapters
+// Rust Programming Fall 2026 - Final Project
 use error_iter::ErrorIter as _;
 use log::error;
 use pixels::{Error, Pixels, SurfaceTexture};
@@ -43,7 +31,7 @@ const BOTTOM: usize = 1;
 const LEFT: usize = 2;
 const RIGHT: usize = 3;
 
-const QUADRANT_TOP_LEFT: usize = 0;
+// Top left is not necessary (and gives a warning) because it's the default
 const QUADRANT_TOP_RIGHT: usize = 1;
 const QUADRANT_BOTTOM_LEFT: usize = 2;
 const QUADRANT_BOTTOM_RIGHT: usize = 3;
@@ -106,8 +94,13 @@ impl std::fmt::Display for ShapdapterError {
 /// (NOTE: Default AI response gave me the 0x format for hex color values)
 fn initialize_tile(width: usize, height: usize) -> Vec<usize> {
     let mut tile = Vec::<usize>::new();
-    for i in 0..width * height {
+
+    // NOTE:  I don't like using while here but since I'm not using an index variable
+    // a for loop is giving me a warning
+    let mut count = 0;
+    while count < width * height {
         tile.push(COLOR_WHITE);
+        count += 1;
     }
 
     return tile;
@@ -121,12 +114,14 @@ fn initialize_tile(width: usize, height: usize) -> Vec<usize> {
 fn generate_vertical_rectangle(width: usize, height: usize) -> Vec<usize> {
     let mut rectangle = Vec::<usize>::new();
 
-    for y in 0..height {
-        for x in 0..width / 2 {
+    // Prefixing rather than rewriting to a while in order to avoid the warning
+    // because the x, y structure helps with code understanding
+    for _y in 0..height {
+        for _x in 0..width / 2 {
             rectangle.push(COLOR_BLACK);
         }
 
-        for x in width / 2..width {
+        for _x in width / 2..width {
             rectangle.push(COLOR_WHITE);
         }
     }
@@ -141,14 +136,16 @@ fn generate_vertical_rectangle(width: usize, height: usize) -> Vec<usize> {
 fn generate_horizontal_rectangle(width: usize, height: usize) -> Vec<usize> {
     let mut rectangle = Vec::<usize>::new();
 
-    for y in 0..height / 2 {
-        for x in 0..width {
+    // Prefixing in this fucntion rather than rewriting to a while in order to avoid the warning
+    // because the x, y structure helps with code understanding
+    for _y in 0..height / 2 {
+        for _x in 0..width {
             rectangle.push(COLOR_WHITE);
         }
     }
 
-    for y in height / 2..height {
-        for x in 0..width {
+    for _y in height / 2..height {
+        for _x in 0..width {
             rectangle.push(COLOR_BLACK);
         }
     }
@@ -161,8 +158,8 @@ fn generate_horizontal_rectangle(width: usize, height: usize) -> Vec<usize> {
 /// square it fills the entire tile but that's not the case for all shapes.
 fn generate_square(width: usize, height: usize) -> Vec<usize> {
     let mut square = Vec::<usize>::new();
-    for i in 0..height {
-        for j in 0..width {
+    for _i in 0..height {
+        for _j in 0..width {
             square.push(COLOR_BLACK);
         }
     }
@@ -535,10 +532,10 @@ fn is_tile_occupied(
     tile_width: usize,
     tile_height: usize,
 ) -> bool {
-    let x_start = (tile_x * tile_width);
-    let y_start = (tile_y * tile_height * current_width);
+    let x_start = tile_x * tile_width;
+    let y_start = tile_y * tile_height * current_width;
     let x_end = x_start + tile_width;
-    let y_end = y_start + (tile_height * current_width);
+    let y_end = y_start + tile_height * current_width;
 
     for y in 0..current_height {
         for x in 0..current_width {
@@ -672,8 +669,8 @@ fn expand_canvas(
     let mut new_canvas_width = current_width;
     let mut new_canvas_height = current_height;
 
-    new_canvas_width += (tile_width * 2);
-    new_canvas_height += (tile_height * 2);
+    new_canvas_width += tile_width * 2;
+    new_canvas_height += tile_height * 2;
 
     let x_start = tile_width;
     let y_start = tile_height;
@@ -707,13 +704,12 @@ fn fill_tile(
 ) -> Vec<usize> {
     let mut new_canvas = Vec::new();
 
-    let x_start = (tile_x * tile_width);
-    let y_start = (tile_y * tile_height * current_width);
+    let x_start = tile_x * tile_width;
+    let y_start = tile_y * tile_height * current_width;
     let x_end = x_start + tile_width;
-    let y_end = y_start + (tile_height * current_width);
+    let y_end = y_start + tile_height * current_width;
 
     let mut new_shape_index = 0;
-    let mut test_count = 0;
     for y in 0..current_height {
         for x in 0..current_width {
             if x >= x_start
@@ -760,8 +756,8 @@ fn add_shape(
     let source_tile = potential_tiles[tile_selection];
 
     // If the target tile is on any extreme then we need to expand the canvas
-    let mut num_horizontal_tiles = current_width / tile_width;
-    let mut num_vertical_tiles = current_height / tile_height;
+    let num_horizontal_tiles = current_width / tile_width;
+    let num_vertical_tiles = current_height / tile_height;
 
     let mut new_canvas_width = current_width;
     let mut new_canvas_height = current_height;
@@ -782,8 +778,8 @@ fn add_shape(
             tile_height,
         );
 
-        new_canvas_width += (tile_width * 2);
-        new_canvas_height += (tile_height * 2);
+        new_canvas_width += tile_width * 2;
+        new_canvas_height += tile_height * 2;
         source_tile_x += 1;
         source_tile_y += 1;
     } else {
@@ -1006,7 +1002,7 @@ fn render_shape(
         let surface_texture = SurfaceTexture::new(window_size.width, window_size.height, &window);
         Pixels::new(WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, surface_texture)?
     };
-    let mut world = World::new();
+    let world = World::new();
 
     #[allow(deprecated)]
     let res = event_loop.run(|event, elwt| {
@@ -1071,7 +1067,7 @@ fn main() -> Result<(), ParseIntError> {
     if env::args().len() > 1 {
         let args: Vec<String> = env::args().collect();
         rounds = args[1].parse()?;
-        if (args.len() > 2) {
+        if args.len() > 2 {
             tile_width = args[2].parse()?;
             tile_height = tile_width;
         }
@@ -1083,13 +1079,11 @@ fn main() -> Result<(), ParseIntError> {
     let mut current_width = 0;
     let mut current_height = 0;
 
-    let mut perimiter_width = 0;
-    let mut perimeter_height = 0;
-
-    for i in 0..rounds {
+    let mut round_count = 0;
+    while round_count < rounds {
         let mut working_tile_width: usize = tile_width;
         let mut working_tile_height: usize = tile_height;
-        let mut shape = generate_shape(tile_width, tile_height);
+        let shape = generate_shape(tile_width, tile_height);
 
         match shape {
             Ok(s) => {
@@ -1142,13 +1136,15 @@ fn main() -> Result<(), ParseIntError> {
 
                 // TODO: This is hacky - fix pls.
                 if new_canvas_size != current_canvas_size {
-                    current_height += (working_tile_height * 2);
-                    current_width += (working_tile_width * 2);
+                    current_height += working_tile_height * 2;
+                    current_width += working_tile_width * 2;
                 }
             }
             Err(ShapdapterError::InvalidSize { .. }) => println!("Shape was of invalid size"),
             Err(ShapdapterError::InvalidPoint {}) => println!("Invalid point was given"),
         }
+
+        round_count += 1;
     }
 
     canvas = flood_fill_canvas(canvas.clone(), current_width, current_height);

@@ -25,7 +25,7 @@ Testing is mostly running with various combination of rounds and tile sizes.  I 
 
 Example
 ---
-A screenshot of running "cargo run 50 16" is at the root folder of the project called shapdapterscreen.jpg.  
+A screenshot of running "cargo run 50 16" is at the root folder of the project called shapdapterscreen.jpg.  Another screenshot with the default run happens to look like a a bit like a fish (with rotating and a bit of imagination): shapdapterfish.jpg.
 
 Project Retro
 ---
