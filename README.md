@@ -43,7 +43,8 @@ I ran into several issues along the way:
 - I tried to select a random value from an enum (which I wanted to use for shapes) but I kept running into problems so I switched to consts.
 - I needed to rewrite to flood fill algorithm to avoid recursion because of stack overflows.
 - The circle generation works but isn't the most optimal circle.  It looks pretty good in the end product though.
-- Useful unit tests proved difficult to implement (the above mentioned modularity would help).
+- Useful unit tests proved difficult to implement.
+- I left the tests in main though a lot of the code was spread in modules.  Not sure what optimal would have been.
 
 Lessons Learned:
 
@@ -51,17 +52,18 @@ This is my first term for my graduate degree having not been in school in decade
 
 Result Analysis
 ---
-I like the programs output but, at this stage, that's about it.  Improvments to be made:
+I like the programs output but, at this stage, that's about it.  Improvements to be made:
 
--  Code needs to be way more modular.  I want to be able to dynamically load different generators, shape assemblers, and "shapdapters"
--  Code needs an efficieny pass and refactoring badly.
+-  I want to be able to dynamically load different generators, shape assemblers, and "shapdapters"
+-  Code needs an efficiency pass and refactoring badly.
 -  I want to output the result to a file.
 -  I want the user to be able to scroll around the screen if necessary (right now if you make a shape too big it can't render the whole thing.)
 -  More error checking needs to be added.
+-  I had a lot of trouble getting a number of the warnings to go away and keep the code working.  I chose code working.
 
-Acknolwedgements
+Acknowledgments
 ---
-Comments in the code mark which parts of the code were taken/heavily adapated from other sources.  To note them below:
+Comments in the code mark which parts of the code were taken/heavily adapted from other sources.  To note them below:
 
 1.  The Pixels Crate: https://crates.io/crates/pixels - was used to display the image to the screen.  (As far as I can tell, many dependencies come from this)
 2.  Most of the display code is from a pixels crate example: https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs. with a few modifications to work in the program.
@@ -69,17 +71,18 @@ Comments in the code mark which parts of the code were taken/heavily adapated fr
 4.  For the circle algorithm I mostly converted the C code from: https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/circle.html. On this page https://groups.csail.mit.edu/graphics/classes/6.837/F98/Lecture6/ they credit Hearn & Baker, pp 97-101 (Study) which I believe is from their Computer Graphics book but I do not have a copy.
 5.  I got an empty struct implementation from: https://stackoverflow.com/questions/71239203/when-to-use-impl-on-an-empty-struct (Answer given by a user named Locke and edited by a user named William Pursell)
 6.  Got a sqrt implementation from stack overflow user named Dave Vogt edited by a user named trent (https://stackoverflow.com/questions/25165627/how-do-i-use-stdnumsqrt-to-compute-the-square-root-of-a-number).
+7.  I got a basic Rust module structure from reddit https://www.reddit.com/r/rust/comments/4lgb2o/comment/d3n57nh/ from a user named u/happyPugMonkey.
 
 Algorithms/formula I looked up and wrote the code for:
 
 1.  I looked up a flood fill algorithm here:  https://leetcode.com/problems/flood-fill/description/, though I wrote the code from the description.
 2.  Formula to convert an integer into it's RGB color components taken from https://math.stackexchange.com/questions/1635999/ algorithm-to-convert-integer-to-3-variables-rgb - (answer given by a user named terrygarcia)
 
-I tried to use minimal AI assistance.  I used Google's automatic AI responses to get the hex values for color codes and noted it.  Given how in-my-face google's AI responses are it's possible (though I don't believe so) that I mistakenly took some other algoritmic assistance from them.  If so I did not mark it down and it was not intentional.
+I tried to use minimal AI assistance.  I used Google's automatic AI responses to get the hex values for color codes and noted it.  Given how in-my-face google's AI responses are it's possible (though I don't believe so) that I mistakenly took some other algorithmic assistance from them.  If so I did not mark it down and it was not intentional.
 
 Licensing
 ---
-Any of my code is MIT licensed (https://mit-license.org/). I can only guarantee the license applies to my code (text below).   For external code, to the best of my judgement and knowledge, at this time of this writing I was in license compliance when it came to using external crates and adapting external code.   The links provided above should, as long as they are valid, have up-to-date license information.
+Any of my code is MIT licensed (https://mit-license.org/). I can only guarantee the license applies to my code (text below).   For external code, to the best of my judgment and knowledge, at this time of this writing I was in license compliance when it came to using external crates and adapting external code.   The links provided above should, as long as they are valid, have up-to-date license information.
 
 Copyright © 2026 Brian Linton
 

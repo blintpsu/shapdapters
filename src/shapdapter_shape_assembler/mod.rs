@@ -1,3 +1,8 @@
+/// This is the shapdapter assembler which takes a generated shape.
+/// and attaches it to all generated shapes  we have.  It has one public function
+/// called assemble shape.
+/// In this case we find a spot above, below left or right of a currently placed shape
+/// and place the new shape there.
 const COLOR_WHITE: usize = 0xFFFFFF;
 
 const TOP: usize = 0;
@@ -5,11 +10,23 @@ const BOTTOM: usize = 1;
 const LEFT: usize = 2;
 const RIGHT: usize = 3;
 
-pub fn assemble_shape (current_canvas_width: usize, current_canvas_height: usize, current_canvas: Vec<usize>, shape_to_add: Vec<usize>) -> (Vec<usize>, usize, usize) {
-    let shape_placement = rand::random_range(0..=3);
-    
+pub fn assemble_shape(
+    current_canvas_width: usize,
+    current_canvas_height: usize,
+    current_canvas: Vec<usize>,
+    shape_to_add: Vec<usize>,
+) -> (Vec<usize>, usize, usize) {
     // since tile sizes are power of two we can derive the width and height
-    place_shape(f64::sqrt(shape_to_add.len() as f64) as usize, f64::sqrt(shape_to_add.len() as f64) as usize, current_canvas_width, current_canvas_height, current_canvas.clone(), shape_to_add, shape_placement)
+    // sqrt implementation from stack overflow user named Dave Vogt edited by a user named trent
+    // (https://stackoverflow.com/questions/25165627/how-do-i-use-stdnumsqrt-to-compute-the-square-root-of-a-number).
+    place_shape(
+        f64::sqrt(shape_to_add.len() as f64) as usize,
+        f64::sqrt(shape_to_add.len() as f64) as usize,
+        current_canvas_width,
+        current_canvas_height,
+        current_canvas.clone(),
+        shape_to_add,
+    )
 }
 
 /// Assembles the given shape by adding it to the current canvas in an adjacent position.
@@ -20,15 +37,13 @@ fn place_shape(
     current_canvas_height: usize,
     current_canvas: Vec<usize>,
     shape_to_add: Vec<usize>,
-    shape_placement: usize,
 ) -> (Vec<usize>, usize, usize) {
-
-
     let mut new_canvas = current_canvas.clone();
-    
+
     let mut new_canvas_width = current_canvas_width;
     let mut new_canvas_height = current_canvas_height;
     let current_canvas_size = current_canvas.len();
+    let shape_placement = rand::random_range(0..=3);
 
     match shape_placement {
         TOP => {
@@ -78,13 +93,13 @@ fn place_shape(
         _ => println!("Invalid placement"),
     }
 
-    // check if the canvas size was increased, if so it always increases by 
+    // check if the canvas size was increased, if so it always increases by
     // 2x tile size in each direction.  Otherwise the variables are set to
     // the current tile size and we can just return them.
     let new_canvas_size = new_canvas.len();
     if new_canvas_size > current_canvas_size {
-        new_canvas_width = current_canvas_width + tile_width*2;
-        new_canvas_height = current_canvas_height + tile_height*2;
+        new_canvas_width = current_canvas_width + tile_width * 2;
+        new_canvas_height = current_canvas_height + tile_height * 2;
     }
 
     (new_canvas, new_canvas_width, new_canvas_height)

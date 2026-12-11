@@ -1,10 +1,12 @@
+/// This is the shapdapter common module
+/// It contains functions used by the main program and/or multiple other modules.
 use error_iter::ErrorIter as _;
 use log::error;
 
-impl std::error::Error for ShapdapterError{}
+impl std::error::Error for ShapdapterError {}
 
 /// An invalid grid size.
-/// This enum was adpated from Bart Massey's Chomp library skeleton.
+/// This enum was renamed from Bart Massey's Chomp library skeleton.
 /// https://github.com/pdx-cs-rust/hw-chomp-skeleton
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShapdapterError {
@@ -27,7 +29,7 @@ impl std::fmt::Display for ShapdapterError {
             Self::InvalidSize { width, height } => {
                 write!(
                     f,
-                    "Tile size must be square and not have 0 width or height: {width} rows, {height} columns"
+                    "Tile size must be a power of 2 for width and height: {width} rows, {height} columns"
                 )
             }
             Self::InvalidPoint {} => {
@@ -46,8 +48,8 @@ pub fn log_error<E: std::error::Error + 'static>(method_name: &str, err: E) {
     }
 }
 
-/// Generic flood fill algorithm 
-/// Had to shift from recursive for stack overflows
+/// Generic flood fill algorithm
+/// Had to shift from recursive due to stack overflows.
 /// Description of the algorithm taken from: https://leetcode.com/problems/flood-fill/description/.
 pub fn flood_fill(
     x_pos: usize,
@@ -62,7 +64,8 @@ pub fn flood_fill(
 
     let mut new_grid = grid.clone();
 
-    // start with the initial point
+    // start with the initial point and poplate the "not visited" vector with
+    // adjacent pixels that need to be flood filled.
     if in_bounds(x_pos, y_pos, width, height) && grid[y_pos * width + x_pos] == starting_color {
         new_grid[y_pos * width + x_pos] = target_color;
 
@@ -83,6 +86,10 @@ pub fn flood_fill(
         }
     }
 
+    // color the current pixel we're "visiting" with the target color and add
+    // all adjacent pixels that need to be flood filled to the "not visited vector"
+    // make sure the adjacent pixel we're adding isn't already in the list and then
+    // remove the pixel we're visiting from the list.
     while !not_visited.is_empty() {
         let x_pos = not_visited[0].0;
         let y_pos = not_visited[0].1;

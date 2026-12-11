@@ -1,14 +1,12 @@
 use crate::shapdaptercommon;
-use crate::shapdaptercommon::ShapdapterError;
-use std::sync::Arc;
 use pixels::{Error, Pixels, SurfaceTexture};
+use std::sync::Arc;
 use winit::dpi::LogicalSize;
 use winit::event::{Event, WindowEvent};
 use winit::event_loop::EventLoop;
 use winit::keyboard::KeyCode;
 use winit::window::Window;
 use winit_input_helper::WinitInputHelper;
-
 
 const WINDOW_WIDTH: usize = 1024;
 const WINDOW_HEIGHT: usize = 768;
@@ -39,7 +37,7 @@ impl World {
         current_height: usize,
     ) {
         // Get the range in which we draw our pixels.
-        
+
         // Can't draw off the screen.
         if current_width > WINDOW_WIDTH || current_height > WINDOW_HEIGHT {
             return;
@@ -55,7 +53,12 @@ impl World {
             let x = i % WINDOW_WIDTH;
             let y = i / WINDOW_WIDTH;
 
-            let have_pixel_to_draw = x >= x_start && x < x_end && y >= y_start && y < y_end && x < WINDOW_WIDTH && y < WINDOW_HEIGHT;
+            let have_pixel_to_draw = x >= x_start
+                && x < x_end
+                && y >= y_start
+                && y < y_end
+                && x < WINDOW_WIDTH
+                && y < WINDOW_HEIGHT;
 
             let mut rgba = [0xff, 0xff, 0xff, 0xff];
 
@@ -77,7 +80,7 @@ impl World {
     }
 }
 
-/// This is adapted from the pixels crate example
+/// This is taken/adapted from the pixels crate example
 /// https://github.com/parasyte/pixels/blob/c681486feaaaf413b2db5c7b57d342677f0dfd87/examples/minimal-winit/src/main.rs
 pub fn render(
     current_canvas: Vec<usize>,

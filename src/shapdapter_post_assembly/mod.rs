@@ -1,3 +1,11 @@
+/// This is the post assembly processor included for efficiency
+/// As it's often more efficient to work on the entire canvas than to do it
+/// at each asembly step.
+/// In this case I want to find the blank (white) spaces that are completely
+/// enclosed by other shapes and color them in with a random rainbow color (ROYGBIV)
+/// The easiest way to do that is to first flood fill every white space black.  
+/// Then to flood fill only the perimeter back to white which leaves the only black spaces
+///  enclosed spaces so that when I find one I can color it in.
 use crate::shapdaptercommon;
 
 const COLOR_BLACK: usize = 0x000000;
@@ -10,8 +18,12 @@ const COLOR_INDIGO: usize = 0x4B0082;
 const COLOR_VIOLET: usize = 0x7F00FF;
 const COLOR_WHITE: usize = 0xFFFFFF;
 
-pub fn run_post_assembly_processes (current_canvas: Vec<usize>, current_width: usize,current_height: usize) -> Vec<usize> {
-    flood_fill_canvas (current_canvas.clone(), current_width, current_height)
+pub fn run_post_assembly_processes(
+    current_canvas: Vec<usize>,
+    current_width: usize,
+    current_height: usize,
+) -> Vec<usize> {
+    flood_fill_canvas(current_canvas.clone(), current_width, current_height)
 }
 
 /// Flood fills a canvas by keeping a list of pixels that need to be visited

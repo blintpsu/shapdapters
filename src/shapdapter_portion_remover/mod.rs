@@ -1,21 +1,24 @@
 /// This is a shapdapter.
 /// There is one public function in each shapdapter called adapt_shapew which
-/// is meant to do one atomic modification on a shape. 
-/// It takes takes in the vector representation of a shape within a power-of-two tile
-//  and returns the modified shape as a vector.
-
-// Top left is not necessary (and gives a warning) because it's the default
+/// is meant to do one atomic modification on a shape.
+/// In this case we remove a random 25% of the given shape.
+/// Top left is not necessary (and gives a warning) because it's the default
 const QUADRANT_TOP_RIGHT: usize = 1;
 const QUADRANT_BOTTOM_LEFT: usize = 2;
 const QUADRANT_BOTTOM_RIGHT: usize = 3;
 
 const COLOR_WHITE: usize = 0xFFFFFF;
 
-
 /// This particular shapdapter removes a random 25% of a given shape
-pub fn adapt_shape (current_shape: Vec<usize>) -> Vec<usize> {
+pub fn adapt_shape(current_shape: Vec<usize>) -> Vec<usize> {
     // since tile sizes are power of two we can derive the width and height
-    remove_shape_portion(current_shape.clone(), f64::sqrt(current_shape.len() as f64) as usize, f64::sqrt(current_shape.len() as f64) as usize)
+    // sqrt implementation from stack overflow user named Dave Vogt edited by a user named trent
+    // (https://stackoverflow.com/questions/25165627/how-do-i-use-stdnumsqrt-to-compute-the-square-root-of-a-number).
+    remove_shape_portion(
+        current_shape.clone(),
+        f64::sqrt(current_shape.len() as f64) as usize,
+        f64::sqrt(current_shape.len() as f64) as usize,
+    )
 }
 
 /// Removes a random 25% from a shape

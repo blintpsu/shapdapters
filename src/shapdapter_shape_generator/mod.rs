@@ -2,24 +2,14 @@
 /// The only public method is generate shape which takes in a width and height
 /// and returns a Result with either an error or the vector representation of
 /// a power-of-two shape.
-
-/// For this specific generator we randomly generate a simple shape and return a 
+/// For this specific generator we randomly generate a simple shape and return a
 /// vector representation of its color values
 use crate::shapdaptercommon;
 use crate::shapdaptercommon::ShapdapterError;
 use std::collections::HashSet;
-use error_iter::ErrorIter as _;
-use log::error;
 
 // Default google AI answers taken for color values
 const COLOR_BLACK: usize = 0x000000;
-const COLOR_RED: usize = 0xFF0000;
-const COLOR_ORANGE: usize = 0xFFA500;
-const COLOR_YELLOW: usize = 0xFFFF00;
-const COLOR_GREEN: usize = 0x00FF00;
-const COLOR_BLUE: usize = 0x0000FF;
-const COLOR_INDIGO: usize = 0x4B0082;
-const COLOR_VIOLET: usize = 0x7F00FF;
 const COLOR_WHITE: usize = 0xFFFFFF;
 
 const SHAPE_SQUARE: usize = 0;
@@ -27,12 +17,11 @@ const SHAPE_CIRCLE: usize = 1;
 const SHAPE_VERTICAL_RECTANGLE: usize = 2;
 const SHAPE_HORIZONTAL_RECTANGLE: usize = 3;
 
-
 pub fn generate_shape(width: usize, height: usize) -> Result<Vec<usize>, ShapdapterError> {
-    // Error code adapted from Bart Massey's Chomp library skeleton.  
+    // Error code adapted from Bart Massey's Chomp library skeleton.
     // https://github.com/pdx-cs-rust/hw-chomp-skeleton
     // tiles must not have a 0 dimension, must be square and must be a multiple of 2
-    if width == 0 || height == 0 || width != height || width % 2 != 0 {
+    if width == 0 || height == 0 || width != height || !width.is_multiple_of(2) {
         return Err(shapdaptercommon::ShapdapterError::InvalidSize { width, height });
     }
 
